@@ -1,0 +1,142 @@
+#include <iostream>
+#include <string>
+#include <stdexcept>
+using namespace std;
+
+// Coupon Class
+class Coupon {
+private:
+    string couponID;
+    const double discount;
+    const int expiryMonth;
+    const int expiryYear;
+    bool used;
+
+public:
+    static int totalRedemptions;
+
+    // Constructor
+    Coupon(string id, double value, int month, int year)
+        : couponID(id), discount(value),
+          expiryMonth(month), expiryYear(year), used(false) {}
+
+    // Const function to check validity
+    bool isValid(int currentMonth, int currentYear) const {
+        if (used)
+            return false;
+
+        if (currentYear > expiryYear)
+            return false;
+
+        if (currentYear == expiryYear &&
+            currentMonth > expiryMonth)
+            return false;
+
+        return true;
+    }
+
+    // Static function
+    static void showTotalRedemptions() {
+        cout << "\nTotal Coupons Redeemed: "
+             << totalRedemptions << endl;
+    }
+
+    friend class Wallet;
+};
+
+// Initialize static member
+int Coupon::totalRedemptions = 0;
+
+
+// Wallet Class
+class Wallet {
+private:
+    double totalAmount;
+    double totalDiscount;
+
+public:
+    Wallet(double amount) {
+        totalAmount = amount;
+        totalDiscount = 0;
+    }
+
+    // Function chaining using this pointer
+    Wallet& applyCoupon(Coupon& c,
+                        int month, int year) {
+        try {
+            if (!c.isValid(month, year))
+                throw runtime_error(
+                    "Coupon expired or already used!");
+
+            if (c.discount <= 0 ||
+                c.discount > totalAmount - totalDiscount)
+                throw runtime_error(
+                    "Invalid coupon discount!");
+
+            totalDiscount += c.discount;
+            c.used = true;
+
+            Coupon::totalRedemptions++;
+
+            cout << c.couponID << " applied successfully!"
+                 << " Discount: Rs. " << c.discount << endl;
+        }
+        catch (const exception& e) {
+            cout << "Error: " << e.what() << endl;
+        }
+
+        return *this;
+    }
+
+    void showCheckout() const {
+        cout << "\n========== CHECKOUT RECEIPT ==========\n";
+        cout << "Original Amount : Rs. " << totalAmount << endl;
+        cout << "Total Discount  : Rs. " << totalDiscount << endl;
+        cout << "Final Amount    : Rs. "
+             << totalAmount - totalDiscount << endl;
+        cout << "======================================\n";
+    }
+};
+
+
+// Main Function
+int main() {
+    int currentMonth, currentYear;
+
+    cout << "===== SHOPPING FESTIVAL COUPON WALLET =====\n";
+
+    cout << "Enter current month (1-12): ";
+    cin >> currentMonth;
+
+    cout << "Enter current year: ";
+    cin >> currentYear;
+
+    if (currentMonth < 1 || currentMonth > 12 ||
+        currentYear < 1) {
+        cout << "Invalid date entered!\n";
+        return 1;
+    }
+
+    // Create coupon objects
+    Coupon c1("FEST500", 500, 12, 2026);
+    Coupon c2("DIWALI300", 300, 12, 2026);
+    Coupon c3("EXTRA200", 200, 12, 2026);
+
+    // Create wallet
+    Wallet wallet(5000);
+
+    cout << "\nApplying Coupons:\n";
+
+    // Function chaining
+    wallet.applyCoupon(c1, currentMonth, currentYear)
+          .applyCoupon(c2, currentMonth, currentYear)
+          .applyCoupon(c3, currentMonth, currentYear);
+
+    // Display checkout
+    wallet.showCheckout();
+
+    // Display total redemptions
+    Coupon::showTotalRedemptions();
+
+    return 0;
+}
